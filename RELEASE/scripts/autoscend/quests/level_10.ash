@@ -384,9 +384,14 @@ boolean L10_holeInTheSkyUnlock()
 		set_property("auto_holeinthesky", false);
 		return false;
 	}
-	LX_buyStarKeyParts();
 	int day = get_property("shenInitiationDay").to_int();
 	boolean[location] shenLocs = shenSnakeLocations(day, 0);
+	if(!(shenLocs contains $location[The Hole in the Sky]))
+	{
+		// buying the parts lets us skip the Hole in the Sky. If Shen sends us there anyway, LX_getStarKey buys
+		// only what its drops leave missing, after Shen is done with the zone.
+		LX_buyStarKeyParts();
+	}
 	if(!needStarKey() && !(shenLocs contains $location[The Hole in the Sky]))
 	{
 		// we force auto_holeinthesky to true in L11_shenCopperhead() as Ed if Shen sends us to the Hole in the Sky
