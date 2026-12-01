@@ -2895,9 +2895,13 @@ boolean L11_shenCopperhead()
 			auto_changeSnapperPhylum($phylum[dude]);
 		}
 
-		// monster level increases zone damage
-		addToMaximize("-10ml");
-		uneffect($effect[Ur-Kel\'s Aria of Annoyance]);
+		// each fight here starts with 8-10 + ML damage from the hail of bullets, unless the gong is loose.
+		// 1 HP per ML per fight, so weigh ML lightly rather than trade away other gear for it
+		if (get_property("copperheadClubHazard") != "gong")
+		{
+			addToMaximize("-1ml");
+			uneffect($effect[Ur-Kel\'s Aria of Annoyance]);
+		}
 		if (autoAdv($location[The Copperhead Club]))
 		{
 			if (get_property("lastEncounter").contains_text("Shen Copperhead, "))
