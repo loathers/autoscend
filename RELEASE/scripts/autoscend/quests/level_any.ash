@@ -532,41 +532,63 @@ float estimateDailyDungeonAdvNeeded()
 
 boolean LX_fatLootToken()
 {
-	if(towerKeyCount(false) >= 3 && !get_property("auto_forceFatLootToken").to_boolean())
+	if (towerKeyCount(false) >= 3 && !get_property("auto_forceFatLootToken").to_boolean())
 	{
 		return false;	//have enough tokens
 	}
+
+	LX_lockPicking(); // get free key if possible.
 	
-	if(!canChangeToFamiliar($familiar[Gelatinous Cubeling]) && in_hardcore())
+	if (!canChangeToFamiliar($familiar[Gelatinous Cubeling]) && in_hardcore())
 	{
 		//if unable to get the daily dungeon tools then prefer to do fantasy realm over daily dungeon
-		if(fantasyRealmToken()) return true;
+		if (fantasyRealmToken())
+		{
+			return true;
+		}
 	}
-	if(LX_dailyDungeonToken()) return true;
-	if(get_property("dailyDungeonDone").to_boolean() && my_daycount() > 1)
+	if (LX_dailyDungeonToken())
+	{
+		return true;
+	}
+	if (get_property("dailyDungeonDone").to_boolean() && my_daycount() > 1)
 	{
 		//wait until daily dungeon is done before considering doing fantasy realm
-		if(fantasyRealmToken()) return true;
+		if (fantasyRealmToken())
+		{
+			return true;
+		}
 	}
-	if(towerKeyCount(false) < 3 && (internalQuestStatus("questL13Final") == 5 || auto_turbo()))
+
+	if (towerKeyCount(false) < 3 && get_property("auto_runDayCount").to_int() < 3 && (in_hardcore() || (!canEat($item[Boris\'s Key Lime Pie]) || get_property("auto_dontConsumeKeyLimePies").to_boolean())))
+	{
+ 		// if we can't pull & eat a key lime pie we need a 3rd key source in a 2 day
+
+		// summon and copy fantasy realm bandit. Allows for getting fantasy realm token without having FR available
+		if (!acquiredFantasyRealmToken() && canSummonMonster($monster[fantasy bandit]) && canCopy($monster[fantasy bandit])) // TODO: make sure we can copy it 4 times
+		{
+			return summonMonster($monster[fantasy bandit]);
+		}
+		// TODO: other token & key sources.
+	}
+
+	if (towerKeyCount(false) < 3 && (internalQuestStatus("questL13Final") == 5 || auto_turbo()))
 	{
 		// at NS tower door and still need hero keys or going for turbo
 
 		// summon and copy fantasy realm bandit. Allows for getting fantasy realm token without having FR available
-		if(!acquiredFantasyRealmToken() && ((auto_haveBackupCamera() && auto_backupUsesLeft() >= (4 - fantasyBanditsFought())) || auto_canHabitat()) && canSummonMonster($monster[fantasy bandit]))
+		if (!acquiredFantasyRealmToken() && ((auto_haveBackupCamera() && auto_backupUsesLeft() >= (4 - fantasyBanditsFought())) || auto_canHabitat()) && canSummonMonster($monster[fantasy bandit]))
 		{
 			return summonMonster($monster[fantasy bandit]);
 		}
 		// todo, add pref for 8bit token already being bought once mafia supports it
-		if(towerKeyCount() == 2)
+		if (towerKeyCount() == 2)
 		{
 			// get last fat loot token from 8-bit realm
 			// save until actually needed as takes many turns
 			return get8BitFatLootToken();
 		}
-
 	}
-	
 	return false;
 }
 
@@ -1253,61 +1275,4 @@ string candyBlockOutfit(string type)
 	}
 
 	return "";
-}
-boolean LX_lastChance()
-{
-	//miscellaneous calls that aren't powerlevelling but need to be done at some point based on certain conditions
-	if(get_property("screechDelay") != "")
-	{
-		location banishLoc;
-		auto_log_warning("Patriotic Eagle's screech banished something we need and we can't adventure anywhere else");
-		while((get_property("screechCombats").to_int() > 0 || banishLoc == $location[none]) && my_adventures() > 2 && is_banished(get_property("screechDelay").to_phylum()))
-		{
-			handleFamiliar($familiar[Patriotic Eagle]); //force eagle to be used
-			if(LX_getDigitalKey() || LX_getStarKey())
-			{
-				continue;
-			}
-			else
-			{
-				if(LX_unlockManorSecondFloor() && L11_mauriceSpookyraven())
-				{
-					banishLoc = $location[Noob Cave];
-					autoAdv(banishLoc); //adventure here to banish constructs and be able to progress other quests after we no longer need constructs
-				}
-				else if(can_adventure($location[Cobb\'s Knob Harem]) && !is_banished($phylum[goblin]))
-				{
-					banishLoc = $location[Cobb\'s Knob Harem];
-					autoAdv(banishLoc);
-				}
-				else if(can_adventure($location[The Outskirts of Cobb\'s Knob]) && !is_banished($phylum[goblin]))
-				{
-					//to open up access to the Harem. Not banishing in the Outskirts so that we can get the combat in the Harem if needed
-					autoAdv($location[The Outskirts of Cobb\'s Knob]); 
-				}
-				else
-				{
-					//Nothing else to do but abort and have the user manually clear it
-					abort("You should manually clear the Eagle Screech counter. We recommend some other required zone you haven't been to yet or Noob Cave if all else fails");
-					continue;
-				}
-			}
-		}
-		if(get_property("screechCombats").to_int() > 0)
-		{
-			auto_log_warning("Couldn't clear screech delay without running out of adventures");
-			return false;
-		}
-		if (is_banished(get_property("screechDelay").to_phylum())) {
-			autoAdv(banishLoc); //adventure here to banish goblins or constructs and be able to progress other quests
-		}
-		set_property("screechDelay", "");
-		return true;
-	}
-	// Need the digital key and star key so if we have nothing to do before the L13 quest, might as well do them here
-	if (LX_getDigitalKey() || LX_getStarKey())
-	{
-		return true;
-	}
-	return false;
 }

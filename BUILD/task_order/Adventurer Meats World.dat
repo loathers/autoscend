@@ -3,14 +3,12 @@ woods_questStart
 LX_unlockPirateRealm
 catBurglarHeist
 auto_breakfastCounterVisit
-chateauPainting
 LX_setWorkshed
 LX_galaktikSubQuest
 L9_leafletQuest
 L5_findKnob
 L12_sonofaPrefix
 LX_burnDelay
-LX_summonMonster
 # make sure we don't waste turns of Ultrahydrated doing something else.
 L11_aridDesert	L11_hasUltrahydrated
 # Lock in the Shen zones as soon as we can as it (potentially) unlocks a bunch of stuff.
@@ -25,7 +23,6 @@ auto_earlyRoutingHandling
 LX_guildUnlock
 #	Desert access, Daily Dungeon and other early random stuff that we don't want to miss.
 LX_unlockDesert
-LX_lockPicking
 LX_fatLootToken
 #	Get the Steel Organ if the user wants it (needs L6 quest complete)
 LX_steelOrgan
@@ -90,8 +87,6 @@ L3_tavern
 L2_mosquito
 # "win" the contests, navigate the maze, unlock the door, climb the tower, commit sorceresscide.
 L13_towerAscent
-# not powerlevelling but something that needs to be done if nothing else is available
-LX_lastChance
 # release the hounds!
 auto_softBlockHandler
 # if all else fails, powerlevel like there's no tomorrow.
