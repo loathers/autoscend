@@ -120,7 +120,6 @@ string auto_combatDefaultStage4(int round, monster enemy, string text)
 			if (copier != $skill[none] && canUse(copier))
 			{
 				handleTracker(enemy, copier, "auto_copies");
-				combat_status_add("copied");
 				return useSkill(copier);
 			}
 		}

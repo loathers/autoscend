@@ -314,33 +314,46 @@ skill getSniffer(monster enemy)
 	return getSniffer(enemy, true);
 }
 
-int auto_copiesNeeded(monster enemy) {
-	int numCopies = 1; // assume if it's in copy.dat we want at least one copy.
-	switch(enemy) {
-		case $monster[fantasy bandit]:
-			numCopies = (acquiredFantasyRealmToken() ? 0 : 4 - fantasyBanditsFought());
-			break;
-		default:
-			break;
-	}
-	return numCopies;
-}
-
 boolean[skill] getCopiers(monster enemy, boolean inCombat)
 {
+
+	int copiesNeeded(monster enemy)
+	{
+		int numCopies = 1; // assume if it's in copy.dat we want at least one copy.
+		switch(enemy) {
+			case $monster[fantasy bandit]:
+				numCopies = (acquiredFantasyRealmToken() ? 0 : 4 - fantasyBanditsFought());
+				break;
+			case $monster[mountain man]:
+				numCopies = (summonedMonsterToday(enemy) ? 0 : 1); // SUMMONS AND COPIES ARE NOT THE SAME. AAAAAAAAAAAAAAAAAAAAAAaaaaaaaaaaaaaaaaaaaaaaa
+				break;
+			default:
+				break;
+		}
+		return numCopies;
+	}
+
 	boolean[skill] copyingSkills;
-	int copiesNeeded = auto_copiesNeeded(enemy); // since we can use multiple copiers in one combat, make sure we aren't wasting resources by copying multiple times unnecessarily.
-	if (count(copyingSkills) < copiesNeeded && (auto_haveRoman() && have_effect($effect[Everything Looks Purple]) == 0) || (have_equipped($item[Roman Candelabra]) && canUse($skill[Blow the Purple Candle\!], true, inCombat) && have_effect($effect[Everything Looks Purple]) == 0))
+	int copiersUsed = 0;
+	copiersUsed += (get_property("_chainedPurpleCandleMonster").to_monster() == enemy ? 1 : 0);
+	copiersUsed += (get_property("clubEmNextWeekMonster").to_monster() == enemy ? 1 : 0);
+	copiersUsed += (get_property("rwbMonster").to_monster() == enemy ? get_property("rwbMonsterCount").to_int() : 0);
+	// since we can use multiple copiers in one combat, make sure we aren't wasting resources by copying multiple times unnecessarily.
+	if (copiersUsed < copiesNeeded(enemy) && ((auto_haveRoman() && have_effect($effect[Everything Looks Purple]) == 0) || (have_equipped($item[Roman Candelabra]) && canUse($skill[Blow the Purple Candle\!], true, inCombat) && have_effect($effect[Everything Looks Purple]) == 0)))
 	{
     copyingSkills[$skill[Blow the Purple Candle!]] = true;
+		copiersUsed++;
 	}
-	if (count(copyingSkills) < copiesNeeded && (auto_canClubEmIntoNextWeek() && !inCombat) || (auto_canClubEmIntoNextWeek() && have_equipped($item[legendary seal-clubbing club]) && canUse($skill[Club 'Em Into Next Week], true, inCombat)))
+	if (copiersUsed < copiesNeeded(enemy) && ((auto_canClubEmIntoNextWeek() && !inCombat) || (auto_canClubEmIntoNextWeek() && have_equipped($item[legendary seal-clubbing club]) && canUse($skill[Club 'Em Into Next Week], true, inCombat))))
 	{
     copyingSkills[$skill[Club 'Em Into Next Week]] = true;
+		copiersUsed++;
 	}
-	if (count(copyingSkills) < copiesNeeded && auto_haveEagle() && canUse($skill[%fn\, fire a Red\, White and Blue Blast], true, inCombat) && !(have_effect($effect[Everything Looks Red, White and Blue]) > 0) && enemy.copyable)
+	if (copiersUsed < copiesNeeded(enemy) && (auto_haveEagle() && canUse($skill[%fn\, fire a Red\, White and Blue Blast], true, inCombat) && !(have_effect($effect[Everything Looks Red, White and Blue]) > 0) && enemy.copyable))
 	{
+		// this isn't a copier. This is a combat forcer. Why is this here?
     copyingSkills[$skill[%fn\, fire a Red\, White and Blue Blast]] = true;
+		copiersUsed++;
 	}
 	return copyingSkills;
 }

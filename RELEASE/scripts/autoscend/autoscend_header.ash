@@ -39,6 +39,7 @@ void resetState();
 boolean doTasks();
 void auto_begin();
 void print_help_text();
+void sad_times();
 void safe_preference_reset_wrapper(int level);
 
 ########################################################################################################
@@ -734,7 +735,6 @@ boolean auto_canMakeCupOf13sDrink();
 float auto_CupOf13sDesirability();
 boolean auto_acquireCupOf13sIngredients(item[int] ingredients);
 boolean consumeCupOf13s();
-boolean auto_hasInterestingCoin();
 boolean wantToThrowInterestingCoin(location loc, monster enemy);
 
 ########################################################################################################

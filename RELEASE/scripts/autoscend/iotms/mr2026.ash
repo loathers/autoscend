@@ -66,21 +66,17 @@ boolean auto_wantToClubEmBackInTime(location loc, monster enemy)
 
 boolean auto_canClubEmIntoNextWeek()
 {
-	if (auto_clubEmIntoNextWeeksRemaining() == 0)
+	if (auto_clubEmIntoNextWeeksRemaining() > 0 && (get_property("clubEmNextWeekMonster") == "" || (auto_wantToCopy(get_property("clubEmNextWeekMonster").to_monster()) && auto_isclubEmNextWeekWandererDue())))
 	{
-		return false;
+		// Can't reuse the skill until the wanderer is encountered. But we can (and in some cases want to) chain wanderers.
+		return true;
 	}
-  if (get_property("clubEmNextWeekMonster") != "")
-	{
-		// Can't reuse the skill until the wanderer is encountered.
-		return false;
-	}
-	return true;
+	return false;
 }
 
 boolean auto_isclubEmNextWeekWandererDue()
 {
-  if (get_counters("Club 'Em Into Next Week Monster", -10, 0).contains_text("Club 'Em Into Next Week Monster"))
+  if (get_property("clubEmNextWeekMonster") != "" && get_property("clubEmNextWeekMonsterTurn").to_int() + 7 <= total_turns_played())
 	{
 		return true;
 	}
@@ -584,22 +580,10 @@ boolean consumeCupOf13s() {
 	return true;
 }
 
-boolean auto_hasInterestingCoin()
-{
-	if (!get_property("hasInterestingCoin").to_boolean() || !auto_is_valid($item[interesting coin]))
-	{
-		return false;
-	}
-	return true;
-}
-
 boolean wantToThrowInterestingCoin(location loc, monster enemy)
 {
-	if (!auto_hasInterestingCoin())
-	{
-		return false;
-	}
 	if(item_amount($item[interesting coin]) == 0) return false;
+	if(!auto_is_valid($item[interesting coin])) return false;
 	if(get_property("_interestingCoinHeads").to_boolean()) return false;
 	if (isFreeMonster(enemy, loc)) { return false; } // don't use coin against inherently free fights
 	
