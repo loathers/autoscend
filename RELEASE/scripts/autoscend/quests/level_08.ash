@@ -2,7 +2,7 @@ boolean needOre()
 {
 	// Determines if we need ore for the trapper or not.
 	
-	if(internalQuestStatus("questL08Trapper") > 2)
+	if(internalQuestStatus("questL08Trapper") > 1)
 	{
 		return false;
 	}
@@ -342,27 +342,10 @@ boolean L8_mountainManSummon()
 		return summonMonster($monster[mountain man]);
 	}
 	
-	// use a summon if we can guarantee it will be enough via pro skateboard and YR
-	if(canSummonMonster($monster[mountain man]) && canYellowRay())
+	// use a summon if we can guarantee it will be enough via YR and copying
+	if (canSummonMonster($monster[mountain man]) && canCopy($monster[mountain man]) && canYellowRay())
 	{
-		boolean need_dupe    = current_ore < 1;
-		boolean can_mctwist  = auto_can_equip($item[pro skateboard]) && !get_property("_epicMcTwistUsed").to_boolean();
-		boolean will_mctwist = can_mctwist && need_dupe;
-		auto_log_info("Trying to summon a mountain man, which we will YR"+(will_mctwist?" and McTwist.":"."));
-		adjustForYellowRayIfPossible();
-		if (will_mctwist)
-		{
-			autoEquip($item[pro skateboard]);
-			return summonMonster($monster[mountain man]);
-		}
-		else if (!need_dupe)
-		{
-			return summonMonster($monster[mountain man]);
-		}
-		else
-		{
-			return false; // if we need to dupe drops but can't, don't summon.
-		}
+		return summonMonster($monster[mountain man]);
 	}
 	return false;
 }
@@ -640,6 +623,14 @@ void theeXtremeSlopeChoiceHandler(int choice)
 	}
 }
 
+int ninjaItemsRemaining() {
+	int items_remaining = 3;
+	if(item_amount($item[Ninja Carabiner]) > 0) {items_remaining -= 1;}
+	if(item_amount($item[Ninja Crampons]) > 0) {items_remaining -= 1;}
+	if(item_amount($item[Ninja Rope]) > 0) {items_remaining -= 1;}
+	return items_remaining;
+}
+
 boolean L8_trapperNinjaLair()
 {
 	// adventure in the lair of the ninja snowmen to find and fight ninja snowman assassins.
@@ -660,6 +651,13 @@ boolean L8_trapperNinjaLair()
 	if(get_property("auto_L8_extremeInstead").to_boolean()) // we want to do extreme path instead
 	{
 		return false;	
+	}
+	if (ninjaItemsRemaining() < 1) {
+		print("Have all the ninja climbing gear but not enough cold res to climb the peak","red");
+		print("Finish the peak yourself then run autoscend again","red");
+		print("If you wish to have autoscend ignore this and go do other stuff then enter in gCLI:","red");
+		print("set _auto_skip_L8_trapperGroar = true","red");
+		abort();
 	}
 	if(get_property("auto_L8_ninjaAssassinFail").to_boolean()) // we cannot survive against assassins
 	{
@@ -726,8 +724,6 @@ boolean L8_trapperNinjaLair()
 		adjustEdHat("myst");
 	}
 
-	auto_getCitizenZone($location[Lair of the Ninja Snowmen], false); //since we want to adventure in the Lair anyway
-	
 	if(autoAdv($location[Lair of the Ninja Snowmen]))
 	{
 		return true;
@@ -843,14 +839,6 @@ boolean L8_trapperGroar()
 	return retval;
 }
 
-int ninjaItemsRemaining() {
-	int items_remaining = 3;
-	if(item_amount($item[Ninja Carabiner]) > 0) {items_remaining -= 1;}
-	if(item_amount($item[Ninja Crampons]) > 0) {items_remaining -= 1;}
-	if(item_amount($item[Ninja Rope]) > 0) {items_remaining -= 1;}
-	return items_remaining;
-}
-
 boolean L8_trapperPeak()
 {
 	// unlock the peak in the trapper quest
@@ -922,6 +910,14 @@ boolean L8_forceExtremeInstead()
 	&& !auto_canForceNextCombat() 
 	&& (!auto_haveCombatForceSource() || isAboutToPowerlevel())) { 
 		set_property("auto_L8_extremeInstead", true); 
+	}
+	// if we cannot get 5 cold res for the peak, do extreme for the outfit
+	int [element] resGoal;
+	resGoal[$element[cold]] = 5;
+	int [element] resPossible = provideResistances(resGoal, $location[The Icy Peak], true, true, true);
+	if(resPossible[$element[cold]] < 5)
+	{
+		set_property("auto_L8_extremeInstead", true);
 	}
 	return get_property("auto_L8_extremeInstead").to_boolean();
 }

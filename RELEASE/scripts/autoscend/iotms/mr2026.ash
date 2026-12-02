@@ -51,7 +51,7 @@ int auto_clubEmIntoNextWeeksRemaining()
 	return 5-to_int(get_property("_clubEmNextWeekUsed"));
 }
 
-boolean wantToClubEmBackInTime(location loc, monster enemy)
+boolean auto_wantToClubEmBackInTime(location loc, monster enemy)
 {
 	// returns true if we want to use Club Em Back In Time, based off wantToThrowGravel
 
@@ -62,6 +62,46 @@ boolean wantToClubEmBackInTime(location loc, monster enemy)
 	if(can_interact()) return false;
 	
 	return auto_wantToFreeKillWithNoDrops(loc, enemy);
+}
+
+boolean auto_canClubEmIntoNextWeek()
+{
+	if (auto_clubEmIntoNextWeeksRemaining() > 0 && (get_property("clubEmNextWeekMonster") == "" || (auto_wantToCopy(get_property("clubEmNextWeekMonster").to_monster()) && auto_isclubEmNextWeekWandererDue())))
+	{
+		// Can't reuse the skill until the wanderer is encountered. But we can (and in some cases want to) chain wanderers.
+		return true;
+	}
+	return false;
+}
+
+boolean auto_isclubEmNextWeekWandererDue()
+{
+  if (get_property("clubEmNextWeekMonster") != "" && get_property("clubEmNextWeekMonsterTurn").to_int() + 7 <= total_turns_played())
+	{
+		return true;
+	}
+	return false;
+}
+
+boolean auto_clubEmNexWeekWanderer(location loc)
+{
+	if (!auto_isclubEmNextWeekWandererDue())
+	{
+		return false;
+	}
+
+	// we may want to chain copies e.g. fantasy bandits.
+	monster mon = get_property("clubEmNextWeekMonster").to_monster();
+	if (auto_wantToCopy(mon))
+	{
+		auto_log_info("We want to copy the " + mon + " so adjusting for our equipment if possible.");
+		adjustForCopyIfPossible(mon);
+	}
+
+	set_property("auto_nextEncounter", get_property("lastCopyableMonster"));
+	boolean success = autoAdv(loc);
+	set_property("auto_nextEncounter","");
+	return success;
 }
 
 boolean auto_haveHeartstone()
