@@ -4879,10 +4879,7 @@ boolean auto_MaxMLToCap(int ToML, boolean doAltML)
 	}
 
 // 5 * level ML up to + 75
-	if(auto_wantToBCZ($skill[BCZ: Blood Bath]))
-	{
-		tryEffects($effects[Bloodbathed]);
-	}
+	tryEffects($effects[Bloodbathed]);
 
 // ToML >= U >= 30
 	UrKelCheck(ToML, auto_convertDesiredML(ToML), 30);
