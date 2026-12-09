@@ -277,7 +277,7 @@ boolean buffMaintain(effect buff, int mp_min, int casts, int turns, boolean spec
 	case $effect[Blood Bond]:					useSkill = $skill[Blood Bond];					break;
 	case $effect[Blood Bubble]:					useSkill = $skill[Blood Bubble];				break;
 	case $effect[Bloodbathed]:
-		if(auto_haveBCZ())
+		if(auto_wantToBCZ($skill[BCZ: Blood Bath]))
 		{
 			mustEquip = auto_getItemToEquipBCZ();
 			useSkill = $skill[BCZ: Blood Bath];
@@ -965,7 +965,7 @@ boolean buffMaintain(effect buff, int mp_min, int casts, int turns, boolean spec
 	case $effect[Superhuman Sarcasm]:			useItem = $item[Serum of Sarcasm];				break;
 	case $effect[Suspicious Gaze]:				useSkill = $skill[Suspicious Gaze];				break;
 	case $effect[Sweat Equity]:
-	if(auto_haveBCZ())
+		if(auto_wantToBCZ($skill[BCZ: Sweat Equity]))
 		{
 			mustEquip = auto_getItemToEquipBCZ();
 			useSkill = $skill[BCZ: Sweat Equity];
@@ -1034,7 +1034,7 @@ boolean buffMaintain(effect buff, int mp_min, int casts, int turns, boolean spec
 	case $effect[Unrunnable Face]:				useItem = $item[Runproof Mascara];				break;
 	case $effect[Unusual Perspective]:			useItem = $item[Unusual Oil];					break;
 	case $effect[Up to 11]:
-		if(auto_haveBCZ())
+		if(auto_wantToBCZ($skill[BCZ: Dial it up to 11]))
 		{
 			mustEquip = auto_getItemToEquipBCZ();
 			useSkill = $skill[BCZ: Dial it up to 11];
