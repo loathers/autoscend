@@ -57,7 +57,7 @@ boolean auto_run_choice(int choice, string page)
 			run_choice(4); // skip
 			break;
 		case 108: // Aww, Craps (The Sleazy Back Alley)
-			run_choice(4); // skip
+			run_choice(5); // skip. Option 4 only appears with the candy cane sword cane equipped
 			break;
 		case 109: // Dumpster Diving (The Sleazy Back Alley)
 			if(options contains 4)
