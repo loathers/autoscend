@@ -203,7 +203,8 @@ boolean pullXWhenHaveYCasual(item it, int howMany, int whenHave)
 	{
 		if(auto_mall_price(it) > my_meat())
 		{
-			abort("Don't have enough meat to restock, big sad");
+			auto_log_info("Not enough meat to buy " + it + " at " + auto_mall_price(it) + " meat.", "blue");
+			return false;
 		}
 		if(buy(1, it, maxprice) == 0)
 		{
