@@ -1107,7 +1107,7 @@ boolean auto_wantToBCZ(skill sk)
 		switch{
 			case level < 10 && casts >= 3:
 				return false;
-			case level < 11 && casts >= 5:
+			case level < 13 && casts >= 5:
 				return false;
 			case in_amw() && casts >= 5:
 				return false;
