@@ -523,9 +523,14 @@ __RestorationOptimization __calculate_objective_values(int hp_goal, int mp_goal,
 			restored_amount += numeric_modifier("Bonus Resting MP");
 		}
 
-		if (metadata.name == "disco nap" && auto_haveAprilShowerShield() && get_property("_aprilShowerDiscoNap").to_int() < 5 && my_mp() > mp_cost($skill[disco nap]))
+		// The shield's MP falls with each nap (100, 80, 60, 40, 20). KoLmafia only counts naps taken with the shield on,
+		// so also count down with every nap used as a restore: one cast without the shield gives no MP, and without
+		// that it was valued at 100 MP again every time (grimwiz, 2026-12-15: 1,607 naps and 1,284 tonics in 3 turns).
+		int aprilNaps = max(get_property("_aprilShowerDiscoNap").to_int(), get_property("_auto_restoreDiscoNaps").to_int());
+		if (metadata.name == "disco nap" && auto_haveAprilShowerShield() && !is_boris() && can_equip($item[April Shower Thoughts shield])
+			&& aprilNaps < 5 && my_mp() > mp_cost($skill[disco nap]))
 		{
-			restored_amount = 100 - 20 * get_property("_aprilShowerDiscoNap").to_int();
+			restored_amount = 100 - 20 * aprilNaps;
 		}
 
 		return restored_amount;
@@ -1560,6 +1565,43 @@ boolean __restore(string resource_type, int goal, int meat_reserve, boolean useF
 		return success;
 	}
 
+	// Disco Nap as a restore. While the April Shower Thoughts shield still has MP to give today, hold it for the
+	// cast (the MP only comes with the shield on), then put back the off-hand (and a two-handed weapon) worn before.
+	// Every nap counts down the shield's MP (see mp_restored_per_use), shield or not.
+	boolean __disco_nap_restore()
+	{
+		item shield = $item[April Shower Thoughts shield];
+		int aprilNaps = max(get_property("_aprilShowerDiscoNap").to_int(), get_property("_auto_restoreDiscoNaps").to_int());
+		item oldWeapon = equipped_item($slot[weapon]);
+		item oldOffhand = equipped_item($slot[off-hand]);
+		boolean swapped = false;
+		if(aprilNaps < 5 && auto_haveAprilShowerShield() && !is_boris() && oldOffhand != shield && can_equip(shield))
+		{
+			if(weapon_hands(oldWeapon) > 1)
+			{
+				equip($slot[weapon], $item[none]);
+			}
+			swapped = equip($slot[off-hand], shield);
+		}
+		boolean cast = use_skill(1, $skill[Disco Nap]);
+		if(cast)
+		{
+			set_property("_auto_restoreDiscoNaps", get_property("_auto_restoreDiscoNaps").to_int() + 1);
+		}
+		if(swapped || equipped_item($slot[weapon]) != oldWeapon)
+		{
+			if(weapon_hands(oldWeapon) > 1)
+			{
+				equip($slot[weapon], oldWeapon);
+			}
+			else
+			{
+				equip($slot[off-hand], oldOffhand);
+			}
+		}
+		return cast;
+	}
+
 	boolean use_restore(__RestorationMetadata metadata, int meat_reserve, boolean useFreeRests)
 	{
 		if(metadata.name == "")
@@ -1599,6 +1641,10 @@ boolean __restore(string resource_type, int goal, int meat_reserve, boolean useF
 			{
 				auto_log_warning("Couldnt acquire enough MP to cast " + s, "red");
 				return false;
+			}
+			if(s == $skill[Disco Nap])
+			{
+				return __disco_nap_restore();
 			}
 			return use_skill(1, s);
 		}
