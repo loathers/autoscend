@@ -884,13 +884,37 @@ string to_debug_string(ConsumeAction action)
 	return ret;
 }
 
+// Stats from food and drink save turns spent gaining them. Like a maximizer statement, they get a small bonus: every
+// auto_consumeSubstatsPerAdv substats (default 100; 0 turns the bonus off) counts as one more adventure of
+// desirability, the main stat in full and the other two at half (they keep us alive and meet gear requirements).
+// Substats come from eating it and from its effect's Experience over its duration, the generic Experience split 2:1:1
+// as fights split it (half to the main stat). Adventures themselves (minAdvPerFill etc.) are unchanged.
+float auto_consumeStatBonus(item it)
+{
+	float perAdv = get_property("auto_consumeSubstatsPerAdv") == "" ? 100.0 : get_property("auto_consumeSubstatsPerAdv").to_float();
+	if(perAdv <= 0.0) return 0.0;
+	effect e = effect_modifier(it, "Effect");
+	float duration = numeric_modifier(it, "Effect Duration");
+	float total = 0.0;
+	foreach st in $stats[Muscle, Mysticality, Moxie]
+	{
+		string gain = st == $stat[Muscle] ? it.muscle : st == $stat[Mysticality] ? it.mysticality : it.moxie;
+		string[int] r = split_string(gain, "-");
+		float subs = count(r) == 2 ? (r[0].to_float() + r[1].to_float()) / 2.0 : gain.to_float();
+		if(e != $effect[none])
+			subs += (numeric_modifier(e, "Experience") * (st == my_primestat() ? 0.5 : 0.25) + numeric_modifier(e, st + " Experience")) * duration;
+		total += subs * (st == my_primestat() ? 1.0 : 0.5);
+	}
+	return total / perAdv;
+}
+
 // note that the ConsumeAction record is defined in autoscend_record.ash
 ConsumeAction MakeConsumeAction(item it)
 {
 	int organ = it.inebriety > 0 ? AUTO_ORGAN_LIVER : AUTO_ORGAN_STOMACH;
 	int size = max(it.inebriety, it.fullness);
 	float adv = expectedAdventuresFrom(it);
-	return new ConsumeAction(it, 0, size, adv, adv, organ, AUTO_OBTAIN_NULL);
+	return new ConsumeAction(it, 0, size, adv, adv + auto_consumeStatBonus(it), organ, AUTO_OBTAIN_NULL);
 }
 
 boolean autoPrepConsume(ConsumeAction action)
