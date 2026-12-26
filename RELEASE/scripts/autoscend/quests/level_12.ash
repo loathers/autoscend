@@ -266,13 +266,14 @@ WarPlan auto_bestWarPlan()
 	//if a sidequest is done already then consider it as planned.
 	WarPlan retval = auto_warSideQuestsState();
 	
+	//A sidequest done for either side can't be done again.
 	//Path specific blocks where a sidequest is not possible or really bad.
-	boolean considerArena = true;
-	boolean considerJunkyard = true;
-	boolean considerLighthouse = true;
-	boolean considerOrchard = true;
-	boolean considerNuns = true;
-	boolean considerFarm = true;
+	boolean considerArena = get_property("sidequestArenaCompleted") == "none";
+	boolean considerJunkyard = get_property("sidequestJunkyardCompleted") == "none";
+	boolean considerLighthouse = get_property("sidequestLighthouseCompleted") == "none";
+	boolean considerOrchard = get_property("sidequestOrchardCompleted") == "none";
+	boolean considerNuns = get_property("sidequestNunsCompleted") == "none";
+	boolean considerFarm = get_property("sidequestFarmCompleted") == "none";
 	
 	if(in_bhy() || in_pokefam())
 	{
@@ -1829,22 +1830,6 @@ boolean L12_themtharHills()
 	boolean considerCloverForInhaler = (in_avantGuard() || auto_totalEffectWishesAvailable() < 3) && auto_is_valid($item[Mick\'s IcyVapoHotness Inhaler]);
 	considerCloverForInhaler = considerCloverForInhaler && zone_isAvailable($location[The Castle in the Clouds in the Sky (Top Floor)]);
 	
-	// Target 1000 + 400% = 5000 meat per brigand. Of course we want more, but don\'t bother unless we can get this.
-	float meat_need = 400.00;
-	//count inhaler if we have one or if we have a clover to obtain one and can use one
-	if((item_amount($item[Mick\'s IcyVapoHotness Inhaler]) > 0) || (cloversAvailable() > 0 && considerCloverForInhaler))
-	{
-		meat_need = meat_need - 200;
-	}
-	if(in_darkGyffte() && have_skill($skill[Wolf Form]) && (0 == have_effect($effect[Wolf Form])))
-	{
-		meat_need = meat_need - 150;
-	}
-	if(zataraAvailable() && (0 == have_effect($effect[Meet the Meat])) & auto_is_valid($effect[Meet the Meat]))
-	{
-		meat_need = meat_need - 100;
-	}
-
 	familiar famChoice = get_property("auto_familiarChoice").to_familiar();
 	if(canChangeFamiliar() && famChoice != $familiar[none])
 	{
@@ -1858,44 +1843,28 @@ boolean L12_themtharHills()
 	{
 		meatDropHave = meatDropHave + 200;
 	}
-	if(meatDropHave < meat_need)
+	// Only do the nuns if they take fewer adventures than the battles they save. Brigands drop 1000 meat on average.
+	float meat_left = 100000.0 - get_property("currentNunneryMeat").to_int();
+	if(considerCloverForInhaler && have_effect($effect[Sinuses For Miles]) == 0 && item_amount($item[Mick\'s IcyVapoHotness Inhaler]) == 0 && cloversAvailable() > 0)
 	{
-		auto_log_warning("Meat drop (" + meatDropHave+ ") is pretty low, (we want: " + meat_need + ") probably not worth it to try this.", "red");
-
-		float minget = 800.00 * (meatDropHave / 100.0);
-		int meatneed = 100000 - get_property("currentNunneryMeat").to_int();
-		auto_log_info("The min we expect is: " + minget + " and we need: " + meatneed, "blue");
-
-		if(minget < meatneed)
-		{
-			int curMeat = get_property("currentNunneryMeat").to_int();
-			int advs = $location[The Themthar Hills].turns_spent;
-			int needMeat = 100000 - curMeat;
-
-			boolean failNuns = true;
-			if(advs < 25)
-			{
-				int advLeft = 25 - $location[The Themthar Hills].turns_spent;
-				float needPerAdv = needMeat / advLeft;
-				if(minget > needPerAdv)
-				{
-					auto_log_info("We don't have the desired +meat but should be able to complete the nuns to our advantage", "green");
-					failNuns = false;
-				}
-			}
-
-			if(failNuns)
-			{
-				set_property("auto_skipNuns", "true");
-				return false;
-			}
-		}
-		else
-		{
-			auto_log_info("The min should be enough! Doing it!!", "purple");
-		}
+		meat_left -= 20000;		//we'll use a clover to get an inhaler: +200% for 10 adventures
 	}
-	
+	float adv_needed = meat_left / (10.0 * (100.0 + meatDropHave));
+
+	WarPlan plan_do_nuns = auto_bestWarPlan();
+	plan_do_nuns.do_nuns = true;
+	WarPlan plan_no_nuns = auto_bestWarPlan();
+	plan_no_nuns.do_nuns = false;
+	int adv_saved = auto_warTotalBattles(plan_no_nuns) - auto_warTotalBattles(plan_do_nuns);
+
+	auto_log_info("With " + meatDropHave + "% meat drop the nuns need about " + adv_needed + " adventures and save " + adv_saved + " battles.", "blue");
+	if(adv_needed > adv_saved)
+	{
+		auto_log_warning("Skipping the nuns, they would cost more adventures than they save.", "red");
+		set_property("auto_skipNuns", "true");
+		return false;
+	}
+
 	if (considerCloverForInhaler)
 	{
 		if(have_effect($effect[Sinuses For Miles]) <= 0 && item_amount($item[Mick\'s IcyVapoHotness Inhaler]) < 1 && cloversAvailable() > 0)
