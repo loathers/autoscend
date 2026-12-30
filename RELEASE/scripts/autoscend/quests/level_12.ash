@@ -1307,6 +1307,51 @@ boolean L12_gremlins()
 	return true;
 }
 
+boolean auto_makeMonsterBait()
+{
+	// monster bait is an accessory with +5% combat. Its pixels are often left over from getting the digital key
+	item bait = $item[monster bait];
+	if(in_koe() || possessEquipment(bait) || !auto_is_valid(bait) || !can_equip(bait))
+	{
+		return false;
+	}
+	if(item_amount($item[red pixel]) < 20 || item_amount($item[white pixel]) < 15)
+	{
+		return false;
+	}
+	coinmaster shed = $coinmaster[The Crackpot Mystic\'s Shed];
+	return is_accessible(shed) && buy(shed, 1, bait);
+}
+
+boolean L12_farmMonsterBait(float combat_bonus)
+{
+	// get the missing pixels for monster bait, if its +5% combat is enough to allow us into Sonofa Beach
+	item bait = $item[monster bait];
+	if(in_koe() || possessEquipment(bait) || !auto_is_valid(bait) || !can_equip(bait))
+	{
+		return false;
+	}
+	if(combat_bonus + numeric_modifier(bait, "Combat Rate") <= 0.0)
+	{
+		return false;
+	}
+	location place = $location[none];
+	if(item_amount($item[red pixel]) < 20)
+	{
+		place = $location[Hero\'s Field];
+	}
+	else if(item_amount($item[white pixel]) < 15)
+	{
+		place = $location[Vanya\'s Castle];
+	}
+	if(place == $location[none])
+	{
+		return false;	// have the pixels but could not make it
+	}
+	woods_questStart();
+	return zone_isAvailable(place) && autoAdv(place);
+}
+
 boolean L12_sonofaBeach()
 {
 	if(internalQuestStatus("questL12War") != 1 || get_property("sidequestLighthouseCompleted") != "none")
@@ -1391,12 +1436,14 @@ boolean L12_sonofaBeach()
 	}
 	if(!in_lar() && !CForced)
 	{
+		auto_makeMonsterBait();
 		float combat_bonus = providePlusCombat(auto_combatModCap(), $location[Sonofa Beach], true, true);
 		if(combat_bonus <= 0.0)
 		{
 			auto_log_warning("Something is keeping us from getting a suitable combat rate for [Lobsterfrogmen] in [Sonofa Beach]. we have: " +combat_bonus, "red");
 			resetState();
-			return false;
+			// nothing else left to do, so farm for the +combat
+			return isAboutToPowerlevel() && L12_farmMonsterBait(combat_bonus);
 		}
 	}
 
