@@ -1456,6 +1456,8 @@ boolean L12_filthworms();
 boolean L12_orchardFinalize();
 void gremlinsFamiliar();
 boolean L12_gremlins();
+boolean auto_makeMonsterBait();
+boolean L12_farmMonsterBait(float combat_bonus);
 boolean L12_sonofaBeach();
 boolean L12_sonofaPrefix();
 boolean L12_sonofaFinish();

@@ -703,6 +703,10 @@ boolean L8_trapperNinjaLair()
 		CForced = auto_forceNextCombat($location[Lair of the Ninja Snowmen]);
 		auto_log_info("Trying to force combat at Lair of the Ninja Snowmen: "+CForced.to_string(), "blue");
 	}
+	if(!CForced)
+	{
+		auto_makeMonsterBait();
+	}
 	if(!CForced && providePlusCombat(auto_combatModCap(), $location[Lair of the Ninja Snowmen], true, true) <= 0.0) // ninja snowman does not show up if +combat is not greater than 0
 	{
 		if(isAboutToPowerlevel())
